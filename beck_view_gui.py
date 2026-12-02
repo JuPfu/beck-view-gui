@@ -321,29 +321,30 @@ class Preferences(ttk.Labelframe):
                 "Belichtungsreihe aktivieren (Exposure Bracketing) - in Arbeit")
 
         # Bilder pro Sekunde
+        self.projector_fps_value = tk.IntVar(value=18)
+
+        self.projector_fps_label = ttk.Label(self.panel, font=BECK_VIEW_FONT, text="Projektor (BpS)")
+        self.projector_fps_label.grid(row=1, column=2, padx=30, pady=10, sticky=tk.W)
+
+        self.projector_fps = ttk.Spinbox(self.panel, font=BECK_VIEW_FONT, from_=3, to=30, wrap=True,
+                                 textvariable=self.projector_fps_value, state="readonly")
+        self.projector_fps.grid(row=1, column=2, padx=(0, 10), pady=10, sticky=tk.E)
+        ToolTip(self.projector_fps, "Bilder pro Sekunde mit der der Projektor läuft. "
+                                            "Das ist unabhängig von der Aufnahmegeschwindigkeit "
+                                            "der Kamera.")
+
+        # Bilder pro Sekunde
         self.camera_fps_value = tk.IntVar(value=30)
 
-        self.camera_fps_label = ttk.Label(self.panel, font=BECK_VIEW_FONT, text="BPS")
-        self.camera_fps_label.grid(row=1, column=2, padx=30, pady=10, sticky=tk.W)
+        self.camera_fps_label = ttk.Label(self.panel, font=BECK_VIEW_FONT, text="Kamera (BpS)")
+        self.camera_fps_label.grid(row=2, column=2, padx=30, pady=10, sticky=tk.W)
 
         self.camera_fps = ttk.Spinbox(self.panel, font=BECK_VIEW_FONT, from_=30, to=120, wrap=True,
                                  textvariable=self.camera_fps_value, state="readonly")
-        self.camera_fps.grid(row=1, column=2, padx=(0, 10), pady=10, sticky=tk.E)
+        self.camera_fps.grid(row=2, column=2, padx=(0, 10), pady=10, sticky=tk.E)
         ToolTip(self.camera_fps, "Bilder pro Sekunde mit der die Kamera arbeitet. "
                                             "Das ist unabhängig von der Aufnahmegeschwindigkeit "
                                             "des Projektors.")
-
-        self.capture_min_delay_ms_value = tk.IntVar(value=60)
-
-        self.capture_min_delay_ms_label = ttk.Label(self.panel, font=BECK_VIEW_FONT, text="Verzögerung")
-        self.capture_min_delay_ms_label.grid(row=2, column=2, padx=30, pady=10, sticky=tk.W)
-
-        self.capture_min_delay_ms = ttk.Spinbox(self.panel, font=BECK_VIEW_FONT, from_=5, to=99, wrap=True,
-                                 textvariable=self.capture_min_delay_ms_value, state="readonly")
-        self.capture_min_delay_ms.grid(row=2, column=2, padx=(0, 10), pady=10, sticky=tk.E)
-        ToolTip(self.capture_min_delay_ms,
-                "Minimale Zeitdauer in Millisekunden nach dem OK-Trigger bevor das ruhende Bild vor "
-                "dem Projektor als valide akzeptiert wird.")
 
         # Nur unter Windows: DirectShow-Einstellungsdialog
         self.display_menu = tk.BooleanVar(value=True)
@@ -362,7 +363,7 @@ class Preferences(ttk.Labelframe):
             self.grid_columnconfigure(col, weight=weight)
 
     def comboboxes(self) -> tuple[ttk.Combobox, ...]:
-        return self.film_resolution, self.frame_counter, self.camera_fps, self.capture_min_delay_ms
+        return self.film_resolution, self.frame_counter, self.camera_fps, self.projector_fps
 
 
 class SubprocessOutput(ttk.Labelframe):
@@ -499,7 +500,7 @@ class GroupLayout(ttk.Frame):
             f"--output-path={self.output_directory.get()}",
             f"--chunk-size={self.technical_attributes.get()}",
             f"--camera-fps={self.preferences.camera_fps_value.get()}",
-            f"--capture-min-delay-ms={self.preferences.capture_min_delay_ms_value.get()}",
+            f"--projector-fps={self.preferences.projector_fps_value.get()}",
             "--gui",
         ]
         if self.preferences.exposure_bracketing.get():
@@ -522,7 +523,7 @@ class GroupLayout(ttk.Frame):
 
         command = self.build_command()
 
-        self.log(f"Beck-View-GUI - Beck-View-Digitize wird wie folgt gestartet: {" ".join(command)}\n")
+        self.log(f"Beck-View-GUI - Beck-View-Digitize wird wie folgt gestartet: {' '.join(command)}\n")
 
         popen_kwargs: dict = dict(
             stdout=subprocess.PIPE,
