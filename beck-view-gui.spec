@@ -1,55 +1,103 @@
+
 # -*- mode: python ; coding: utf-8 -*-
-import sys
+
 import os
 from pathlib import Path
-from PyInstaller.utils.hooks import collect_submodules
+
 from PyInstaller.building.build_main import Analysis, PYZ, EXE, COLLECT
-from PyInstaller.building.datastruct import TOC
-from PyInstaller.utils.hooks import collect_dynamic_libs
 
-# Path to your project
-project_dir = Path.cwd()
-dist_dir = Path("./dist")
 
-object_files = "*.pyd" if os.name == "nt" else "*.so"
+# ------------------------------------------------------------
+# Project paths
+# ------------------------------------------------------------
 
-# Collect all compiled extensions from the dist/ directory
-cython_so_files = [
-    (str(f), '.') for f in dist_dir.glob(object_files)
-    ]
-print(f"Found following {object_files} files {cython_so_files}")
+project_dir = Path(SPECPATH).resolve()
 
-# Platform-specific hidden imports
-hidden_imports = (
-    [
-        'PIL._tkinter_finder',
-        'PIL._imagingtk',
-        ]
-    if os.name == "posix"
-    else []
-        )
+extension_dir = project_dir / "build" / "cython_ext"
 
-# Optional: Include compiled shared libraries from some packages
-# e.g. numpy, if needed
-# numpy_binaries = collect_dynamic_libs("numpy")
+entry_point = project_dir / "beck_view_gui.py"
+icon_file = project_dir / "beck-view-gui.ico"
+
+# ------------------------------------------------------------
+# Validate required files
+# ------------------------------------------------------------
+
+if not entry_point.is_file():
+    raise FileNotFoundError(
+        f"Application entry point not found: {entry_point}"
+    )
+
+if not icon_file.is_file():
+    raise FileNotFoundError(
+        f"Application icon not found: {icon_file}"
+    )
+
+if not extension_dir.is_dir():
+    raise FileNotFoundError(
+        f"Cython extension directory not found: {extension_dir}"
+    )
+
+# ------------------------------------------------------------
+# Collect Cython extensions
+# ------------------------------------------------------------
+
+extension_pattern = "*.pyd" if os.name == "nt" else "*.so"
+
+extension_files = sorted(extension_dir.glob(extension_pattern))
+
+if not extension_files:
+    raise RuntimeError(
+        f"No compiled extensions found in {extension_dir}"
+    )
+
+cython_binaries = [
+    (str(extension), ".")
+    for extension in extension_files
+]
+
+print("Cython extensions included:")
+
+for extension in extension_files:
+    print(f"  - {extension.name}")
+
+# ------------------------------------------------------------
+# Hidden imports
+# ------------------------------------------------------------
+
+hidden_imports = []
+
+if os.name == "posix":
+    hidden_imports.extend([
+        "PIL._tkinter_finder",
+        "PIL._imagingtk",
+    ])
+
+# ------------------------------------------------------------
+# PyInstaller analysis
+# ------------------------------------------------------------
 
 a = Analysis(
-    ['beck_view_gui.py'],
+    [str(entry_point)],
     pathex=[str(project_dir)],
-    binaries=cython_so_files,
+    binaries=cython_binaries,
     datas=[],
     hiddenimports=hidden_imports,
     hookspath=[],
+    hooksconfig={},
     runtime_hooks=[],
     excludes=[],
-    win_no_prefer_redirects=False,
-    win_private_assemblies=False,
-    cipher=None,
     noarchive=False,
-    icons='beck-view-gui.ico'
 )
 
-pyz = PYZ(a.pure, a.zipped_data)
+# ------------------------------------------------------------
+# Python archive
+# ------------------------------------------------------------
+
+pyz = PYZ(a.pure)
+
+# ------------------------------------------------------------
+# Executable
+# ------------------------------------------------------------
 
 exe = EXE(
     pyz,
@@ -68,8 +116,12 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='beck-view-gui.ico'
+    icon=str(icon_file),
 )
+
+# ------------------------------------------------------------
+# Distribution collection
+# ------------------------------------------------------------
 
 coll = COLLECT(
     exe,
@@ -79,5 +131,5 @@ coll = COLLECT(
     strip=False,
     upx=True,
     upx_exclude=[],
-    name='beck-view-gui-bundle'
+    name="beck-view-gui-bundle",
 )
