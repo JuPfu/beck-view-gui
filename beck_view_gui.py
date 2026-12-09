@@ -327,11 +327,10 @@ class Preferences(ttk.Labelframe):
         self.projector_fps_label.grid(row=1, column=2, padx=30, pady=10, sticky=tk.W)
 
         self.projector_fps = ttk.Spinbox(self.panel, font=BECK_VIEW_FONT, from_=3, to=30, wrap=True,
-                                 textvariable=self.projector_fps_value, state="readonly")
+                                         textvariable=self.projector_fps_value, state="readonly")
         self.projector_fps.grid(row=1, column=2, padx=(0, 10), pady=10, sticky=tk.E)
         ToolTip(self.projector_fps, "Bilder pro Sekunde mit der der Projektor läuft. "
-                                            "Das ist unabhängig von der Aufnahmegeschwindigkeit "
-                                            "der Kamera.")
+                                    "Das ist unabhängig von der Aufnahmegeschwindigkeit der Kamera.")
 
         # Bilder pro Sekunde
         self.camera_fps_value = tk.IntVar(value=30)
@@ -340,11 +339,10 @@ class Preferences(ttk.Labelframe):
         self.camera_fps_label.grid(row=2, column=2, padx=30, pady=10, sticky=tk.W)
 
         self.camera_fps = ttk.Spinbox(self.panel, font=BECK_VIEW_FONT, from_=30, to=120, wrap=True,
-                                 textvariable=self.camera_fps_value, state="readonly")
+                                      textvariable=self.camera_fps_value, state="readonly")
         self.camera_fps.grid(row=2, column=2, padx=(0, 10), pady=10, sticky=tk.E)
         ToolTip(self.camera_fps, "Bilder pro Sekunde mit der die Kamera arbeitet. "
-                                            "Das ist unabhängig von der Aufnahmegeschwindigkeit "
-                                            "des Projektors.")
+                                 "Das ist unabhängig von der Aufnahmegeschwindigkeit des Projektors.")
 
         # Nur unter Windows: DirectShow-Einstellungsdialog
         self.display_menu = tk.BooleanVar(value=True)
@@ -353,7 +351,7 @@ class Preferences(ttk.Labelframe):
                 self.panel, text="Einstellungsfenster anzeigen",
                 onvalue=True, offvalue=False, variable=self.display_menu,
                 padding="5 10", style="beck-view-gui.TCheckbutton")
-            self.display_menu_checkbutton.grid(row=2, column=2, padx=(30, 0), pady=10, sticky=tk.EW)
+            self.display_menu_checkbutton.grid(row=3, column=2, padx=(30, 0), pady=10, sticky=tk.EW)
             ToolTip(self.display_menu_checkbutton,
                     "Unter Windows separaten Dialog mit den Konfigurationsparametern der "
                     "Kamera anzeigen (DirectShow). Ansonsten wird unter Windows das "
