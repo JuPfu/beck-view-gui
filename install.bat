@@ -72,7 +72,7 @@ python --version
 
 if errorlevel 1 goto :ERROR
 
-python -c "import setuptools, Cython, PyInstaller"
+python -c "import setuptools, Cython, PyInstaller, tkbootstrap"
 
 if errorlevel 1 (
     echo [ERROR] Missing Python build dependencies.
