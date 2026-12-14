@@ -17,12 +17,6 @@ BUILD_DIR = PROJECT_DIR / "build"
 CYTHON_DIR = BUILD_DIR / "cython"
 EXTENSION_DIR = BUILD_DIR / "cython_ext"
 
-# Exclude files that should not be compiled as extensions.
-EXCLUDED_FILES = {
-    "setup.py",
-    ENTRY_POINT,
-}
-
 # ------------------------------------------------------------
 # Compiler configuration
 # ------------------------------------------------------------
@@ -38,7 +32,6 @@ else:
 
 EXCLUDED_FILES = {
     "setup.py",
-    "get-pip.py",
 }
 
 python_files = sorted(
