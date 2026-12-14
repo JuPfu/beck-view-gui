@@ -345,7 +345,7 @@ class Preferences(ttk.Labelframe):
                                  "Das ist unabhängig von der Aufnahmegeschwindigkeit des Projektors.")
 
         # Nur unter Windows: DirectShow-Einstellungsdialog
-        self.display_menu = tk.BooleanVar(value=True)
+        self.display_menu = tk.BooleanVar(value=False)
         if IS_WINDOWS:
             self.display_menu_checkbutton = ttk.Checkbutton(
                 self.panel, text="Einstellungsfenster anzeigen",
