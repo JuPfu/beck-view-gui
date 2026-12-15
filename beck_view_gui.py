@@ -34,7 +34,7 @@ DARK_THEME = "equilux"
 
 THEME_MODES = ("auto", "light", "dark")
 THEME_POLL_MS = 10_000  # so oft wird im Modus "Automatisch" das System abgefragt
-SETTINGS_FILE = Path.home() / ".beck_view_gui.json"
+SETTINGS_FILE = Path.home() / ".beck-view-gui.json"
 
 APP_DIR = Path(__file__).resolve().parent
 BECK_VIEW_FONT = ("Helvetica", 14)
@@ -50,18 +50,29 @@ DEFAULT_OUTPUT_DIR = Path("~", "Filme").expanduser()
 
 # ---------------------------------------------------------------------- settings
 def load_settings() -> dict:
+    """Liest ~/.beck-view-gui.json."""
+    path = SETTINGS_FILE
     try:
-        data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
+    return data if isinstance(data, dict) else {}
 
 
-def save_settings(settings: dict) -> None:
+def save_settings(settings: dict) -> str | None:
+    """Schreibt die Einstellungen. Liefert None bei Erfolg, sonst die Fehlermeldung."""
     try:
-        SETTINGS_FILE.write_text(json.dumps(settings, indent=2), encoding="utf-8")
-    except OSError:
-        pass  # Einstellungen sind nicht kritisch
+        SETTINGS_FILE.write_text(json.dumps(settings, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    except OSError as e:
+        return str(e)
+    return None
+
+
+def valid_int(value, low: int, high: int) -> int | None:
+    """Der Wert, wenn er eine ganze Zahl im Bereich low..high ist, sonst None (Default bleibt)."""
+    if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+        return None
+    return value
 
 
 # ------------------------------------------------------------ dark mode detection
@@ -218,6 +229,14 @@ class FrameOutputDirectory(ttk.Labelframe):
     def get(self) -> str:
         return self.path_var.get()
 
+    def get_settings(self) -> dict:
+        return {"output_dir": self.get()}
+
+    def apply_settings(self, settings: dict) -> None:
+        path = settings.get("output_dir")
+        if isinstance(path, str) and path.strip():
+            self.path_var.set(path)
+
 
 class TechnicalAttributes(ttk.Labelframe):
     def __init__(self, master):
@@ -240,6 +259,14 @@ class TechnicalAttributes(ttk.Labelframe):
 
     def get(self) -> str:
         return str(self.batch_var.get())
+
+    def get_settings(self) -> dict:
+        return {"chunk_size": self.batch_var.get()}
+
+    def apply_settings(self, settings: dict) -> None:
+        value = valid_int(settings.get("chunk_size"), 1, 99)
+        if value is not None:
+            self.batch_var.set(value)
 
 
 class Preferences(ttk.Labelframe):
@@ -363,6 +390,49 @@ class Preferences(ttk.Labelframe):
     def comboboxes(self) -> tuple[ttk.Combobox, ...]:
         return self.film_resolution, self.frame_counter, self.camera_fps, self.projector_fps
 
+    def get_settings(self) -> dict:
+        settings = {
+            "device": self.device_id.get(),
+            "resolution": self.film_resolution.get(),
+            "max_frames": int(self.frame_counter.get().split()[0]),
+            "bracketing": bool(self.exposure_bracketing.get()),
+            "projector_fps": self.projector_fps_value.get(),
+            "camera_fps": self.camera_fps_value.get(),
+        }
+        if IS_WINDOWS:
+            settings["show_menu"] = bool(self.display_menu.get())
+        return settings
+
+    def apply_settings(self, settings: dict) -> None:
+        """Übernimmt gespeicherte Werte; fehlende oder ungültige Einträge lassen den Default stehen."""
+        device = valid_int(settings.get("device"), 0, 9)
+        if device is not None:
+            self.device_id.set(device)
+
+        resolution = settings.get("resolution")
+        if isinstance(resolution, str) and resolution in self.FILM_RESOLUTIONS:
+            self.film_resolution.set(resolution)
+
+        max_frames = settings.get("max_frames")
+        for label in self.FRAME_COUNTS:  # Eintrag der Form "21800 (90-m-Kassette)"
+            if label.split()[0] == str(max_frames):
+                self.frame_counter.set(label)
+                break
+
+        if isinstance(settings.get("bracketing"), bool):
+            self.exposure_bracketing.set(settings["bracketing"])
+
+        projector_fps = valid_int(settings.get("projector_fps"), 3, 30)
+        if projector_fps is not None:
+            self.projector_fps_value.set(projector_fps)
+
+        camera_fps = valid_int(settings.get("camera_fps"), 30, 120)
+        if camera_fps is not None:
+            self.camera_fps_value.set(camera_fps)
+
+        if IS_WINDOWS and isinstance(settings.get("show_menu"), bool):
+            self.display_menu.set(settings["show_menu"])
+
 
 class SubprocessOutput(ttk.Labelframe):
     def __init__(self, master):
@@ -415,6 +485,14 @@ class MainMenu(tk.Menu):
             view_menu.add_radiobutton(label=label, value=mode, variable=app.theme_mode,
                                       command=app.on_theme_mode_changed, state=state)
         self.add_cascade(label="Darstellung", menu=view_menu, underline=0)
+
+        # Konfiguration: Einstellungen nach ~/.beck-view-gui.json schreiben bzw. von dort laden
+        config_menu = tk.Menu(self, tearoff=False)
+        config_menu.add_command(label="Aktuelle Einstellungen speichern",
+                                command=app.save_configuration)
+        config_menu.add_command(label="Gespeicherte Einstellungen laden",
+                                command=app.load_configuration)
+        self.add_cascade(label="Konfiguration", menu=config_menu, underline=0)
 
         window_menu = tk.Menu(self, tearoff=False)
         window_menu.add_command(label="Normal", command=self.normal)
@@ -486,6 +564,17 @@ class GroupLayout(ttk.Frame):
     def refresh_theme_colors(self):
         """Wird von Application nach jedem Theme-Wechsel aufgerufen."""
         self.subprocess_output.refresh_colors()
+
+    def collect_settings(self) -> dict:
+        """Aktuelle Werte aller Eingabefelder (so wie sie in die Konfigurationsdatei gehören)."""
+        settings: dict = {}
+        for part in (self.preferences, self.output_directory, self.technical_attributes):
+            settings.update(part.get_settings())
+        return settings
+
+    def apply_settings(self, settings: dict) -> None:
+        for part in (self.preferences, self.output_directory, self.technical_attributes):
+            part.apply_settings(settings)
 
     def build_command(self) -> list[str]:
         width, height = self.preferences.film_resolution.get().split(" x ")
@@ -652,12 +741,36 @@ class Application(BaseWindow):
 
         self.layout = GroupLayout(self)
         self.layout.pack(fill="both", expand=True)
+        # gespeicherte Werte überschreiben die Defaults aus dem Code
+        self.layout.apply_settings(self.settings)
         self._restyle_comboboxes()
 
         self.protocol("WM_DELETE_WINDOW", self.on_closing)
 
         # Im Modus "Automatisch" regelmäßig das System abfragen
         self.after(THEME_POLL_MS, self._poll_system_theme)
+
+    # ---------------------------------------------------------- configuration
+    def save_configuration(self):
+        """Menü Konfiguration -> schreibt die aktuellen Einstellungen nach ~/.beck-view-gui.json."""
+        self.settings.update(self.layout.collect_settings())
+        error = save_settings(self.settings)
+        if error:
+            self.layout.log(f"Beck-View-GUI - Einstellungen konnten nicht gespeichert werden: {error}\n")
+            messagebox.showerror("Konfiguration speichern",
+                                 f"{SETTINGS_FILE}\n\nkonnte nicht geschrieben werden:\n{error}",
+                                 parent=self)
+        else:
+            self.layout.log(f"Beck-View-GUI - Einstellungen gespeichert in {SETTINGS_FILE}\n")
+
+    def load_configuration(self):
+        """Menü Konfiguration -> übernimmt die gespeicherten Werte erneut in die Eingabefelder."""
+        if not (SETTINGS_FILE.is_file()):
+            self.layout.log(f"Beck-View-GUI - Keine gespeicherten Einstellungen gefunden ({SETTINGS_FILE})\n")
+            return
+        self.layout.apply_settings(load_settings())
+        self._restyle_comboboxes()
+        self.layout.log(f"Beck-View-GUI - Einstellungen geladen aus {SETTINGS_FILE}\n")
 
     # ---------------------------------------------------------------- theming
     def on_theme_mode_changed(self):
