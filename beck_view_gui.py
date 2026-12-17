@@ -371,19 +371,6 @@ class Preferences(ttk.Labelframe):
         ToolTip(self.camera_fps, "Bilder pro Sekunde mit der die Kamera arbeitet. "
                                  "Das ist unabhängig von der Aufnahmegeschwindigkeit des Projektors.")
 
-        # Nur unter Windows: DirectShow-Einstellungsdialog
-        self.display_menu = tk.BooleanVar(value=False)
-        if IS_WINDOWS:
-            self.display_menu_checkbutton = ttk.Checkbutton(
-                self.panel, text="Einstellungsfenster anzeigen",
-                onvalue=True, offvalue=False, variable=self.display_menu,
-                padding="5 10", style="beck-view-gui.TCheckbutton")
-            self.display_menu_checkbutton.grid(row=3, column=2, padx=(30, 0), pady=10, sticky=tk.EW)
-            ToolTip(self.display_menu_checkbutton,
-                    "Unter Windows separaten Dialog mit den Konfigurationsparametern der "
-                    "Kamera anzeigen (DirectShow). Ansonsten wird unter Windows das "
-                    "MS Media Foundation API verwendet.")
-
         for col, weight in enumerate((0, 0, 2, 2)):
             self.grid_columnconfigure(col, weight=weight)
 
