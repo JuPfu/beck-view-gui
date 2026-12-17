@@ -574,8 +574,7 @@ class GroupLayout(ttk.Frame):
         ]
         if self.preferences.exposure_bracketing.get():
             command.append("--bracketing")
-        if IS_WINDOWS and self.preferences.display_menu.get():
-            command.append("--show-menu")
+
         return command
 
     # ------------------------------------------------------------------ start
