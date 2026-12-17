@@ -386,8 +386,6 @@ class Preferences(ttk.Labelframe):
             "projector_fps": self.projector_fps_value.get(),
             "camera_fps": self.camera_fps_value.get(),
         }
-        if IS_WINDOWS:
-            settings["show_menu"] = bool(self.display_menu.get())
         return settings
 
     def apply_settings(self, settings: dict) -> None:
@@ -416,9 +414,6 @@ class Preferences(ttk.Labelframe):
         camera_fps = valid_int(settings.get("camera_fps"), 30, 120)
         if camera_fps is not None:
             self.camera_fps_value.set(camera_fps)
-
-        if IS_WINDOWS and isinstance(settings.get("show_menu"), bool):
-            self.display_menu.set(settings["show_menu"])
 
 
 class SubprocessOutput(ttk.Labelframe):
